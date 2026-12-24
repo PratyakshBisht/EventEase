@@ -1,0 +1,59 @@
+@using EventEase.Models
+
+<div class="card shadow-sm mb-3 p-3">
+    <div class="card-body">
+        @if (IsEditable)
+        {
+            <div class="mb-2">
+                <label class="form-label fw-bold">Event Name</label>
+                <input class="form-control" @bind="Event.Name" @bind:event="oninput" />
+            </div>
+            <div class="mb-2">
+                <label class="form-label fw-bold">Date</label>
+                <input type="date" class="form-control" @bind="Event.Date" />
+            </div>
+            <div class="mb-2">
+                <label class="form-label fw-bold">Location</label>
+                <input class="form-control" @bind="Event.Location" @bind:event="oninput" />
+            </div>
+        }
+        else
+        {
+            <h5 class="card-title">@Event.Name</h5>
+            <h6 class="card-subtitle mb-2 text-muted">
+                @Event.Date.ToString("MMM dd, yyyy") &bull; @Event.Location
+            </h6>
+            <p class="card-text">@Event.Description</p>
+            <p class="small text-secondary">
+                Registered: <strong>@Event.RegisteredCount / @Event.MaxCapacity</strong>
+            </p>
+        }
+
+        <div class="d-flex gap-2 mt-3">
+            <a class="btn btn-primary btn-sm" href="/events/@Event.Id">View Details</a>
+            <a class="btn btn-success btn-sm" href="/register/@Event.Id">Register</a>
+            <button class="btn btn-outline-secondary btn-sm" @onclick="ToggleEdit">
+                @(IsEditable ? "Done" : "Edit")
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public EventModel Event { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<EventModel> EventChanged { get; set; }
+
+    private bool IsEditable { get; set; }
+
+    private async Task ToggleEdit()
+    {
+        IsEditable = !IsEditable;
+        if (!IsEditable)
+        {
+            await EventChanged.InvokeAsync(Event);
+        }
+    }
+}
