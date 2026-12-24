@@ -1,0 +1,16 @@
+@page "/events"
+@inject UserSessionService SessionService
+@using EventEase.Models
+@using EventEase.Services
+@using EventEase.Components
+
+<h3>Upcoming Events</h3>
+
+<div class="row">
+    @foreach (var ev in SessionService.GetEvents())
+    {
+        <div class="col-md-6 col-lg-4">
+            <EventCard Event="ev" />
+        </div>
+    }
+</div>
