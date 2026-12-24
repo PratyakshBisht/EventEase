@@ -1,0 +1,94 @@
+@page "/register/{EventId:int}"
+@inject UserSessionService SessionService
+@inject NavigationManager Navigation
+@using EventEase.Models
+@using EventEase.Services
+
+<h3>Event Registration</h3>
+
+@if (SelectedEvent is null)
+{
+    <div class="alert alert-danger">
+        Invalid event selected. <a href="/events">Return to Events</a>.
+    </div>
+}
+else if (IsSubmitted)
+{
+    <div class="alert alert-success">
+        <h5>Registration Confirmed!</h5>
+        <p>Thank you, <strong>@Registration.FullName</strong>. You are registered for <strong>@SelectedEvent.Name</strong>.</p>
+        <a class="btn btn-primary btn-sm" href="/attendance">View Attendance Tracker</a>
+        <a class="btn btn-outline-secondary btn-sm" href="/events">Browse More Events</a>
+    </div>
+}
+else
+{
+    <p class="text-muted">Registering for: <strong>@SelectedEvent.Name</strong></p>
+
+    <EditForm Model="Registration" OnValidSubmit="HandleValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="text-danger" />
+
+        <div class="mb-3">
+            <label class="form-label">Full Name</label>
+            <InputText class="form-control" @bind-Value="Registration.FullName" />
+            <ValidationMessage For="@(() => Registration.FullName)" class="text-danger" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Email Address</label>
+            <InputText type="email" class="form-control" @bind-Value="Registration.Email" />
+            <ValidationMessage For="@(() => Registration.Email)" class="text-danger" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Phone Number (Optional)</label>
+            <InputText class="form-control" @bind-Value="Registration.PhoneNumber" />
+            <ValidationMessage For="@(() => Registration.PhoneNumber)" class="text-danger" />
+        </div>
+
+        @if (!string.IsNullOrEmpty(ErrorMessage))
+        {
+            <div class="alert alert-warning">@ErrorMessage</div>
+        }
+
+        <button type="submit" class="btn btn-success">Submit Registration</button>
+        <a class="btn btn-secondary ms-2" href="/events/@EventId">Cancel</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    private EventModel? SelectedEvent { get; set; }
+    private RegistrationModel Registration { get; set; } = new();
+    private bool IsSubmitted { get; set; }
+    private string? ErrorMessage { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        SelectedEvent = SessionService.GetEventById(EventId);
+        Registration = new RegistrationModel
+        {
+            EventId = EventId,
+            FullName = SessionService.CurrentUserName ?? string.Empty,
+            Email = SessionService.CurrentUserEmail ?? string.Empty
+        };
+    }
+
+    private void HandleValidSubmit()
+    {
+        ErrorMessage = null;
+        var success = SessionService.RegisterForEvent(Registration);
+
+        if (success)
+        {
+            IsSubmitted = true;
+        }
+        else
+        {
+            ErrorMessage = "Registration failed. You may already be registered for this event, or it is at full capacity.";
+        }
+    }
+}
