@@ -1,0 +1,52 @@
+@page "/attendance"
+@implements IDisposable
+@inject UserSessionService SessionService
+@using EventEase.Services
+
+<h3>Attendance Tracker</h3>
+
+@if (SessionService.IsLoggedIn)
+{
+    <p class="text-success">Active Session: <strong>@SessionService.CurrentUserName</strong> (@SessionService.CurrentUserEmail)</p>
+}
+
+@foreach (var ev in SessionService.GetEvents())
+{
+    var attendees = SessionService.GetAttendeesByEvent(ev.Id).ToList();
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>@ev.Name</strong>
+            <span class="badge bg-primary">@ev.RegisteredCount / @ev.MaxCapacity Registered</span>
+        </div>
+        <div class="card-body">
+            @if (attendees.Count == 0)
+            {
+                <p class="text-muted mb-0">No new registrations in this session yet.</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var attendee in attendees)
+                    {
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>@attendee.FullName (@attendee.Email)</span>
+                            <small class="text-muted">@attendee.RegisteredAt.ToString("g")</small>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        SessionService.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        SessionService.OnChange -= StateHasChanged;
+    }
+}
